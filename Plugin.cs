@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Text.RegularExpressions;
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
@@ -188,6 +189,33 @@ public static class Hooks
     private static bool isFullItemdTranslated = false;
     private static float lastInventoryCheckTime = 0f;
 
+    private static readonly (Regex Pattern, string Template)[] CatSummaryRules = new[]
+    {
+        (new Regex(@"^Opened up to .*\.$", RegexOptions.Compiled), "向 {0} 敞开心扉。"),
+        (new Regex(@"^Brought joy to .* with Sleepy Cat\.$", RegexOptions.Compiled), "用瞌睡猫给 {0} 带来了快乐。"),
+        (new Regex(@"^Spoke to .*\.?$", RegexOptions.Compiled), "与 {0} 交谈。"),
+        (new Regex(@"^Petted .*\.$", RegexOptions.Compiled), "收养了 {0}。"),
+        (new Regex(@"^Talked to .* about The Director\.$", RegexOptions.Compiled), "与 {0} 谈论了主管。"),
+        (new Regex(@"^Said something interesting to .*\.$", RegexOptions.Compiled), "对 {0} 说了些有趣的话。"),
+    };
+
+    private static bool TryTranslateCatSummary(string text, out string translated)
+    {
+        translated = null;
+        var catName = HAL.GETSTR("catname");
+
+        for (int i = 0; i < CatSummaryRules.Length; i++)
+        {
+            if (CatSummaryRules[i].Pattern.IsMatch(text))
+            {
+                translated = string.Format(CatSummaryRules[i].Template, catName);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     [HarmonyPatch(typeof(Inventory), nameof(Inventory.open))]
     [HarmonyPatch(typeof(Inventory), nameof(Inventory.prevObject))]
     [HarmonyPatch(typeof(Inventory), nameof(Inventory.nextObject))]
@@ -289,30 +317,13 @@ public static class Hooks
         for (int i = 0; i < __instance.textArray1.Count; i++)
         {
             string text = __instance.textArray1[i];
-            
             if (TranslationManager.SummaryTranslations.TryGetValue(text, out string translatedSummary))
             {
                 __instance.textArray1[i] = translatedSummary;
             }
-            else
+            else if (TryTranslateCatSummary(text, out string catSummaryTranslated))
             {
-                // handle special patterns related to cat names
-                if (text.StartsWith("Opened up to ") && text.EndsWith("."))
-                {
-                    __instance.textArray1[i] = string.Format("向 {0} 敞开心扉。", HAL.GETSTR("catname"));
-                }
-                else if (text.StartsWith("Bought joy to ") && text.EndsWith(" with Sleepy Cat."))
-                {
-                    __instance.textArray1[i] = string.Format("用瞌睡猫给 {0} 带来了快乐。", HAL.GETSTR("catname"));
-                }
-                else if (text.StartsWith("Spoke to ") && text.EndsWith("."))
-                {
-                    __instance.textArray1[i] = string.Format("与 {0} 交谈。", HAL.GETSTR("catname"));
-                }
-                else if (text.StartsWith("Petted ") && text.EndsWith("."))
-                {
-                    __instance.textArray1[i] = string.Format("收养了 {0}。", HAL.GETSTR("catname"));
-                }
+                __instance.textArray1[i] = catSummaryTranslated;
             }
         }
         
