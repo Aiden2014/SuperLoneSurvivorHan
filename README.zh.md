@@ -217,6 +217,7 @@ UITextWrapper.RestoreOriginalState(instance);
 - Steam Windows x64 构建 `27231715` 使用 Unity `6000.3.28f1` 和 IL2CPP 元数据 39。本版汉化配套 BepInEx Unity IL2CPP x64 `6.0.0-be.794`。旧版 752 无法读取此格式，只换汉化 DLL 仍会启动失败。
 - 升级时先退出游戏，将旧的 `BepInEx`、`dotnet`、`winhttp.dll`、`doorstop_config.ini` 和 `.doorstop_version` 移到备份目录，再把完整补丁包解压到游戏根目录。首次启动会重新生成 `BepInEx/interop`，请勿复制旧版生成文件。自定义帧率配置可以从备份恢复。
 - 从源码构建前，先用配套加载器启动新版游戏一次。准备与 `font-extend.png` 对应的 `resources/unique_chinese_chars.txt`，使用支持 C# 12 的 .NET SDK 运行 `dotnet build SuperLoneSurvivorHan.csproj -c Release -p:GamePath="游戏根目录"`。发布时还需附带 `BepInEx/plugins/resources` 中的翻译表和图片。
+- 新版脚本优先匹配整段译文。整段未匹配时，仅复用有唯一译文的相同对白和选项，保留新版脚本逻辑。`strings-missing.csv` 记录未整段匹配的原文，其中可能包含已部分翻译的脚本和内部标识。
 - 汉化补丁已包含增强功能，无需同时安装两个 DLL
 - `SuperLoneSurvivorEnhance/` 为独立增强补丁，供英文玩家使用
 

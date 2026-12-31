@@ -219,6 +219,7 @@ The enhancement mod defaults to 60 FPS. After running once, you can modify the f
 - Steam build `27231715` for Windows x64 uses Unity `6000.3.28f1` and IL2CPP metadata 39. Use BepInEx Unity IL2CPP x64 `6.0.0-be.794` with this plugin. Build 752 cannot read this metadata.
 - Close the game and move the old `BepInEx`, `dotnet`, `winhttp.dll`, `doorstop_config.ini` and `.doorstop_version` to a backup folder. Extract the full patch into the game directory. Let BepInEx generate fresh interop assemblies on first launch. You can restore your frame rate configuration from the backup.
 - To build, launch the updated game once with the matching loader. Supply the `resources/unique_chinese_chars.txt` that matches `font-extend.png`. With a .NET SDK supporting C# 12, run `dotnet build SuperLoneSurvivorHan.csproj -c Release -p:GamePath="path to game"`. Include the translation tables and images in `BepInEx/plugins/resources` when packaging.
+- When a script changes, the plugin reuses unambiguous matches for individual dialogue and choice commands. The original script still appears in `strings-missing.csv` for review.
 - The localization mod already includes enhancement features, no need to install both DLLs
 - `SuperLoneSurvivorEnhance/` is a standalone enhancement mod for English-speaking users who don't need localization
 

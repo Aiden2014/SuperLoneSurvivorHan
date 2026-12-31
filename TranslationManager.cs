@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace SuperLoneSurvivorHan;
 
@@ -9,6 +10,46 @@ namespace SuperLoneSurvivorHan;
 /// </summary>
 public static class TranslationManager
 {
+    // 新版脚本可能修改分支或变量。只复用完全匹配、译文唯一的对白指令。
+    private static readonly Regex Dialogue = new(
+        @"(?<![^:])(say |reply |chrsay [^,:\[\]]+,|choice |let speech=)(\[[^\[\]]*\](?:,\[[^\[\]]*\])*)(?=:|,|$)",
+        RegexOptions.Compiled);
+    private static readonly Dictionary<string, string> dialogueTranslations = new();
+
+    private static void IndexDialogue(string source, string translated)
+    {
+        if (string.IsNullOrEmpty(translated)) return;
+        var originals = Dialogue.Matches(source);
+        if (originals.Count == 0 || Dialogue.Replace(source, "$1") != Dialogue.Replace(translated, "$1")) return;
+        var translations = Dialogue.Matches(translated);
+        if (originals.Count != translations.Count) return;
+
+        for (int i = 0; i < originals.Count; i++)
+        {
+            string original = originals[i].Value;
+            string replacement = translations[i].Value;
+            if (originals[i].Groups[1].Value != translations[i].Groups[1].Value ||
+                original.Count(IsBracket) != replacement.Count(IsBracket)) continue;
+            if (dialogueTranslations.TryGetValue(original, out var previous) && previous != replacement)
+                dialogueTranslations[original] = null;
+            else
+                dialogueTranslations[original] = replacement;
+        }
+    }
+
+    private static bool IsBracket(char c) => c == '[';
+
+    public static string TranslateChangedScript(string source)
+    {
+        return Dialogue.Replace(source, ReplaceDialogue);
+    }
+
+    private static string ReplaceDialogue(Match match)
+    {
+        return dialogueTranslations.TryGetValue(match.Value, out string translated) && translated != null
+            ? translated : match.Value;
+    }
+
     private static Dictionary<string, string> translationMap = [];
     private static Dictionary<string, string> extraTranslationMap = [];
     private static Dictionary<string, string> itemTranslationMap = [];
@@ -43,6 +84,8 @@ public static class TranslationManager
             {
                 translationMap[kvp.Key] = kvp.Value;
             }
+            foreach (var entry in translationMap)
+                IndexDialogue(entry.Key, entry.Value);
             extraTranslationMap = ResourceLoader.GetTranslations("strings-extra.csv");
             itemTranslationMap = ResourceLoader.GetTranslations("strings-item.csv");
             messengerTranslationMap = ResourceLoader.GetTranslations("strings-messenger.csv");

@@ -49,6 +49,7 @@ public static class Hooks
             Plugin.Log.LogWarning("[TELEPLAY.readString] unable to find translation for: " + 
                 __result.Substring(0, Math.Min(100, __result.Length)));
             MissingStringTracker.RecordMissingSubtitle(__result);
+            __result = TranslationManager.TranslateChangedScript(__result);
         }
     }
 
