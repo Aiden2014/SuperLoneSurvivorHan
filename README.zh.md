@@ -221,6 +221,19 @@ UITextWrapper.RestoreOriginalState(instance);
 - 汉化补丁已包含增强功能，无需同时安装两个 DLL
 - `SuperLoneSurvivorEnhance/` 为独立增强补丁，供英文玩家使用
 
+## 更新 ParaTranz 翻译表
+
+用 Python 3.9+ 读取运行时采集文件。每行依次为房间名、制表符、UTF-8 原文的 Base64。默认从本地 `resources` 加载旧表，可用 `--resources` 指定另一份解压的译文。输出目录必须尚不存在。
+
+~~~powershell
+python scripts/prepare_paratranz.py obj/story-review/current.tsv bin/Release/ParaTranz-27231715
+~~~
+
+- `upload.zip` 只包含 `upload/` 里的 8 张无表头 CSV。先传到项目的新目录，按文件核对 `counts.csv` 中的总数。已沿用数包括原译相同的内部标识，平台翻译进度可能不同。
+- Key 通常取原文。长文本取最多 238 字符的前缀、下划线和完整 UTF-8 原文的 SHA-256 前 16 位十六进制字符。含控制字符、首尾空白或恰为 key 的原文也用摘要，避免 Key 经清理或表头识别后丢失。第二列始终保留完整原文。
+- 主表以本次采集为准，合并旧主表及可选的 `strings-paratranz-missing.csv` 后按原文精确匹配。辅助表保留旧条目，补充从脚本识别的名称及结算文本候选。
+- `review.csv` 中的相似译文只供人工参考。翻译对白时保留新脚本的分支、变量和物品标识。`old-only.csv` 列出本次未采集到的旧主表原文，未采集到并不代表已从游戏中删除。核对表不上传，含空译文的上传表也不要直接替换游戏补丁资源。
+
 ## 许可证
 
 ### 本项目代码
