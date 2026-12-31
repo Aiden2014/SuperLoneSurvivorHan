@@ -7,9 +7,10 @@ using UnityEngine;
 
 namespace SuperLoneSurvivorEnhance;
 
-[BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
+[BepInPlugin(Plugin.PluginGuid, "SuperLoneSurvivorEnhance plugin", "1.0.0")]
 public class Plugin : BasePlugin
 {
+    internal const string PluginGuid = "com.aiden.superlonesurvivorenhance";
     internal static new ManualLogSource Log;
 
     public static ConfigEntry<int> _targetFps;
@@ -21,7 +22,7 @@ public class Plugin : BasePlugin
         Application.targetFrameRate = _targetFps.Value;
 
         Log = base.Log;
-        Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} is loaded!");
+        Log.LogInfo($"Plugin {PluginGuid} is loaded!");
         Log.LogInfo($"Frame rate limited to {_targetFps.Value} FPS");
 
         Harmony.CreateAndPatchAll(typeof(Hooks));

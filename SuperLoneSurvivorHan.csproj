@@ -15,11 +15,13 @@
       https://nuget.samboy.dev/v3/index.json
     </RestoreAdditionalProjectSources>
     <RootNamespace>SuperLoneSurvivorHan</RootNamespace>
+    <GamePath Condition="'$(GamePath)' == '' and Exists('D:\Program Files (x86)\Steam\steamapps\common\Super Lone Survivor\BepInEx\interop\Assembly-CSharp.dll')">D:\Program Files (x86)\Steam\steamapps\common\Super Lone Survivor</GamePath>
     <GamePath Condition="'$(GamePath)' == ''">D:\SteamLibrary\steamapps\common\Super Lone Survivor</GamePath>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
+    <Compile Remove="SuperLoneSurvivorEnhance\obj\**\*.cs;SuperLoneSurvivorEnhance\bin\**\*.cs" />
+    <Reference Include="$(GamePath)\BepInEx\core\BepInEx*.dll;$(GamePath)\BepInEx\core\0Harmony.dll;$(GamePath)\BepInEx\core\Il2CppInterop.Runtime.dll" Private="false" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GamePath)\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
