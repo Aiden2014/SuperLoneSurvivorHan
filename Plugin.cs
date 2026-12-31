@@ -75,7 +75,7 @@ public static class Hooks
         if (string.IsNullOrEmpty(value)) return;
 
         // handle subtitle verb-noun translation
-        if (__instance.Pointer == TELEPLAY.subtitle.Pointer)
+        if (TELEPLAY.subtitle != null && __instance.Pointer == TELEPLAY.subtitle.Pointer)
         {
             GamePatchers.TranslateSubtitleVerbNoun(ref value, colorPrefixes);
             return;
@@ -295,13 +295,17 @@ public static class Hooks
             var child = parentTransform.GetChild(i);
             if (child != null && child.name == "[UI] Text")
             {
-                Transform sliceChild = child.Find("[UI] 9-Slice");
-                if (sliceChild != null && child.GetComponent<UIText>() != null && !string.IsNullOrEmpty(child.GetComponent<UIText>().text))
+                // Unity 6000.3 的 Transform.Find 依赖缺失的 ReadOnlySpan 包装器。
+                for (int j = 0; j < child.childCount; j++)
                 {
-                    if (TranslationManager.AreaTranslations.TryGetValue(child.GetComponent<UIText>().text, out string translatedName))
+                    if (child.GetChild(j).name != "[UI] 9-Slice") continue;
+                    var label = child.GetComponent<UIText>();
+                    if (label != null && !string.IsNullOrEmpty(label.text) &&
+                        TranslationManager.AreaTranslations.TryGetValue(label.text, out string translatedName))
                     {
-                        child.GetComponent<UIText>().text = translatedName;
+                        label.text = translatedName;
                     }
+                    break;
                 }
             }
         }

@@ -5,6 +5,21 @@ using UnityEngine;
 
 public static class ResourceLoader
 {
+    // Unity 6000.3 的 LoadImage(byte[]) 包装器调用了 interop 中缺失的
+    // ReadOnlySpan.GetPinnableReference。直接将固定的 PNG 数据传给同一解码入口。
+    private static unsafe bool LoadPng(Texture2D texture, byte[] data)
+    {
+        if (data.Length == 0) return false;
+        var nativeTexture = texture.GetCachedPtr();
+        if (nativeTexture == IntPtr.Zero) return false;
+
+        fixed (byte* bytes = data)
+        {
+            var span = new UnityEngine.Bindings.ManagedSpanWrapper(bytes, data.Length);
+            return ImageConversion.LoadImage_Injected(nativeTexture, ref span, false);
+        }
+    }
+
     public static Texture2D GetCustomTexture(string photoName)
     {
 
@@ -12,35 +27,31 @@ public static class ResourceLoader
         string pluginDir = Path.GetDirectoryName(typeof(ResourceLoader).Assembly.Location);
         string path = Path.Combine(pluginDir, "resources", photoName);
 
-        if (File.Exists(path))
+        Texture2D tex = null;
+        try
         {
             byte[] fileData = File.ReadAllBytes(path);
-            // IL2CPP 环境下使用完整的构造函数：width, height, format, mipChain
-            Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             tex.hideFlags = HideFlags.HideAndDontSave;
 
-            // 使用 ImageConversion 加载字节数据
-            if (ImageConversion.LoadImage(tex, fileData))
-            {
-                Texture2D customTexture;
-                // 重要：设置与原始纹理相同的参数
-                // m_FilterMode: 0 = Point（像素字体必须用点采样，否则会模糊）
-                tex.name = photoName.Split('.')[0];
-                tex.filterMode = FilterMode.Point;
-                // m_WrapMode: 0 = Clamp
-                tex.wrapMode = TextureWrapMode.Repeat;
-                // 设置各向异性过滤级别
-                tex.anisoLevel = 1;
-                tex.mipMapBias = 0;
-                customTexture = tex;
-                // 防止切换场景时被销毁
-                UnityEngine.Object.DontDestroyOnLoad(customTexture);
-                customTexture.hideFlags = HideFlags.HideAndDontSave;
-                return customTexture;
-            }
+            if (!LoadPng(tex, fileData))
+                throw new InvalidDataException("Unity could not decode the PNG.");
+
+            tex.name = Path.GetFileNameWithoutExtension(photoName);
+            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.anisoLevel = 1;
+            tex.mipMapBias = 0;
+            UnityEngine.Object.DontDestroyOnLoad(tex);
+            return tex;
         }
-        SuperLoneSurvivorHan.Plugin.Log.LogError("[GetCustomTexture] Unable to load texture: " + path);
-        return null;
+        catch (Exception ex)
+        {
+            // 单张图片失败时保留游戏原图，避免整个贴图缓存初始化失败。
+            if (tex != null) UnityEngine.Object.Destroy(tex);
+            SuperLoneSurvivorHan.Plugin.Log.LogError($"Unable to load texture {path}: {ex}");
+            return null;
+        }
     }
 
     public static string GetUniqueChineseChars()

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace SuperLoneSurvivorHan;
@@ -16,23 +15,19 @@ public static class ResourcePatcher
 
     private static Dictionary<string, Texture2D> InitializeTextureCache()
     {
-        var graphicsTextures = new[] {
+        var names = new[] {
             "controlprompts", "controls", "controlsPS", "controlsSW", "controlsXB",
             "invtabs", "map", "mapleftgui2", "maprightgui2", "maprightgui3",
             "optionselector", "skipbutton", "theritual",
             "gameover", "gameoverPS", "gameoverXB", "gamesaved","title"
-        }
-        .ToDictionary(
-            name => $"{GRAPHICS_PATH}/{name}",
-            name => ResourceLoader.GetCustomTexture($"{name}.png")
-        );
-
-        var fontTextures = new Dictionary<string, Texture2D>
+        };
+        var textures = new Dictionary<string, Texture2D>
         {
             [$"{FONT_PATH}/font"] = ResourceLoader.GetCustomTexture("font-extend.png")
         };
-
-        return graphicsTextures.Concat(fontTextures).ToDictionary(x => x.Key, x => x.Value);
+        foreach (string name in names)
+            textures.Add($"{GRAPHICS_PATH}/{name}", ResourceLoader.GetCustomTexture($"{name}.png"));
+        return textures;
     }
 
     public static bool TryGetCustomTexture(string path, out Texture2D texture)

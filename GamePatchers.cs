@@ -28,36 +28,38 @@ public static class GamePatchers
 
     public static string TranslateNameTag(string text)
     {
-        return NameTagRegex.Replace(text, match =>
-        {
-            string prefix = match.Groups[1].Value;
-            string name = match.Groups[2].Value;
-            string colon = match.Groups[3].Value;
-            string suffix = match.Groups[4].Value;
-            
-            bool haveBrackets = false;
-            if (name.StartsWith("[") && name.EndsWith("]"))
-            {
-                name = name.Substring(1, name.Length - 2);
-                haveBrackets = true;
-            }
+        return NameTagRegex.Replace(text, TranslateMatchedName);
+    }
 
-            if (TranslationManager.MessengerTranslations.TryGetValue(name, out string translatedName))
+    private static string TranslateMatchedName(Match match)
+    {
+        string prefix = match.Groups[1].Value;
+        string name = match.Groups[2].Value;
+        string colon = match.Groups[3].Value;
+        string suffix = match.Groups[4].Value;
+
+        bool haveBrackets = false;
+        if (name.StartsWith("[") && name.EndsWith("]"))
+        {
+            name = name.Substring(1, name.Length - 2);
+            haveBrackets = true;
+        }
+
+        if (TranslationManager.MessengerTranslations.TryGetValue(name, out string translatedName))
+        {
+            if (colon.Equals(":"))
             {
-                if (colon.Equals(":"))
-                {
-                    colon = "：";
-                }
-                if (haveBrackets)
-                {
-                    translatedName = $"[{translatedName}]";
-                }
-                return $"{prefix}{translatedName}{colon}{suffix}";
+                colon = "：";
             }
-            
-            Plugin.Log.LogWarning($"No translation found for name tag: '{name}'");
-            return match.Value;
-        });
+            if (haveBrackets)
+            {
+                translatedName = $"[{translatedName}]";
+            }
+            return $"{prefix}{translatedName}{colon}{suffix}";
+        }
+
+        Plugin.Log.LogWarning($"No translation found for name tag: '{name}'");
+        return match.Value;
     }
 
     public static void TranslateSummaryText(Il2CppSystem.Collections.Generic.List<string> textArray)
